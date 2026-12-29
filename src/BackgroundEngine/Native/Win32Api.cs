@@ -8,6 +8,7 @@ internal static unsafe partial class Win32Api
 
     public const int WmNull = 0x0000;
     public const int WmDestroy = 0x0002;
+    public const int WmClose = 0x0010;
     public const int WmInputLangChangeRequest = 0x0050;
     public const int WmContextMenu = 0x007B;
     public const int WmKeyDown = 0x0100;
@@ -21,6 +22,7 @@ internal static unsafe partial class Win32Api
     public const int WmUser = 0x0400;
     public const int WmTrayIcon = WmUser + 1;
     public const int WmRefreshTray = WmUser + 2;
+    public const int WmAppExit = WmUser + 3;
 
     public const int InputLangChangeForward = 0x0002;
 

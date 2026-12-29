@@ -139,6 +139,10 @@
     <sys:String x:Key="Str_Lang_English">English</sys:String>
 
     <sys:String x:Key="Str_Settings_Section_System">System &amp; Control</sys:String>
+    <sys:String x:Key="Str_Settings_Engine_Title">Background engine (BackgroundEngine)</sys:String>
+    <sys:String x:Key="Str_Settings_Engine_Desc">Lightweight tray process (menu: Open Settings, Pause, Exit). Continues running after closing this window.</sys:String>
+    <sys:String x:Key="Str_Engine_Start">Start</sys:String>
+    <sys:String x:Key="Str_Engine_Stop">Stop</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Title">Start with Windows</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Desc">Launch the lightweight BackgroundEngine.exe in the system tray at sign-in (via Startup folder shortcut, without modifying the Registry)</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Title">Global disable</sys:String>
@@ -155,6 +159,9 @@
     <sys:String x:Key="Str_Settings_Reset_Button">Reset settings</sys:String>
 
     <!-- Notifications / Confirmations -->
+    <sys:String x:Key="Str_Msg_EngineStarted">BackgroundEngine.exe started and is running in the system tray.</sys:String>
+    <sys:String x:Key="Str_Msg_EngineStartError">Failed to start BackgroundEngine.exe:</sys:String>
+    <sys:String x:Key="Str_Msg_EngineStopped">BackgroundEngine.exe has been stopped.</sys:String>
     <sys:String x:Key="Str_Msg_ExportSuccess">Configuration exported successfully.</sys:String>
     <sys:String x:Key="Str_Msg_ExportError">Failed to export configuration:</sys:String>
     <sys:String x:Key="Str_Msg_ImportSuccess">Configuration imported successfully.</sys:String>

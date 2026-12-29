@@ -183,6 +183,7 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
     private bool _isAutostartEnabled;
     private bool _isEngineConnected;
     private bool _isEngineHookActive;
+    private bool _isEngineBusy;
     private bool _isTesterPauseActive;
     private bool _isCapturePauseActive;
     private bool _disposed;
@@ -271,6 +272,12 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         private set => SetProperty(ref _isEngineHookActive, value);
     }
 
+    public bool IsEngineBusy
+    {
+        get => _isEngineBusy;
+        private set => SetProperty(ref _isEngineBusy, value);
+    }
+
     public bool IsTemporaryPauseRequested => _isTesterPauseActive || _isCapturePauseActive;
 
     public int ActiveRuleCount => Rules.Count(r => r.IsEnabled && r.ToModel().IsConfigured);
@@ -283,10 +290,9 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         IsAutostartEnabled = Startup.IsEnabled();
         UiObserver.Install();
 
-        // Ensure BackgroundEngine.exe is running in the background and query live status
+        // Check whether BackgroundEngine.exe is already running (respecting manual Stop/Tray Exit)
         _ = Task.Run(() =>
         {
-            EngineClient.EnsureEngineRunningAndConnect();
             var status = EngineClient.GetStatus();
             Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
         });
@@ -299,15 +305,55 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         Theme.AttachMainWindow(window);
     }
 
-    public void StartBackgroundEngineManually()
+    public async Task<(bool Success, string? ErrorMessage)> StartBackgroundEngineAsync()
     {
-        _ = Task.Run(() =>
+        if (IsEngineBusy)
         {
-            EngineClient.EnsureEngineRunningAndConnect();
-            SyncTemporaryPauseToEngine();
-            var status = EngineClient.GetStatus();
-            Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
-        });
+            return (IsEngineConnected, null);
+        }
+
+        IsEngineBusy = true;
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                bool ok = EngineClient.StartEngine(out var error);
+                if (ok && IsTemporaryPauseRequested)
+                {
+                    EngineClient.SetTemporaryPause(true);
+                }
+
+                var status = ok ? EngineClient.GetStatus() : null;
+                return (ok, error, status);
+            });
+
+            ApplyEngineStatus(result.status);
+            return (result.ok, result.error);
+        }
+        finally
+        {
+            IsEngineBusy = false;
+        }
+    }
+
+    public async Task<bool> StopBackgroundEngineAsync()
+    {
+        if (IsEngineBusy)
+        {
+            return !IsEngineConnected;
+        }
+
+        IsEngineBusy = true;
+        try
+        {
+            bool stopped = await Task.Run(() => EngineClient.StopEngine());
+            ApplyEngineStatus(stopped ? null : EngineClient.GetStatus());
+            return stopped;
+        }
+        finally
+        {
+            IsEngineBusy = false;
+        }
     }
 
     public void SetTesterTemporaryPause(bool paused)

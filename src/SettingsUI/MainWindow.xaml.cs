@@ -43,6 +43,7 @@ public partial class MainWindow : FluentWindow
         if (e.PropertyName is nameof(AppCoordinator.IsGlobalDisable)
             or nameof(AppCoordinator.IsEngineConnected)
             or nameof(AppCoordinator.IsEngineHookActive)
+            or nameof(AppCoordinator.IsEngineBusy)
             or nameof(AppCoordinator.IsTemporaryPauseRequested))
         {
             UpdateStatusIndicators();
@@ -54,29 +55,43 @@ public partial class MainWindow : FluentWindow
         bool connected = _coordinator.IsEngineConnected;
         bool paused = _coordinator.IsGlobalDisable;
         bool tempPaused = _coordinator.IsTemporaryPauseRequested;
+        bool busy = _coordinator.IsEngineBusy;
 
-        GlobalDisableBanner.IsOpen = paused;
+        GlobalDisableBanner.IsOpen = connected && paused;
         EngineOfflineBanner.IsOpen = !connected;
+
+        HeaderEngineToggleButton.IsEnabled = !busy;
 
         if (!connected)
         {
             StatusDot.SetResourceReference(Shape.FillProperty, "StatusPausedBrush");
             StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_Offline");
-        }
-        else if (paused)
-        {
-            StatusDot.SetResourceReference(Shape.FillProperty, "StatusPausedBrush");
-            StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_Paused");
-        }
-        else if (tempPaused)
-        {
-            StatusDot.SetResourceReference(Shape.FillProperty, "StatusPausedBrush");
-            StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_TestingPaused");
+
+            HeaderEngineToggleButton.SetResourceReference(ContentProperty, "Str_Engine_Start");
+            HeaderEngineToggleButton.Icon = new SymbolIcon(SymbolRegular.Play24);
+            HeaderEngineToggleButton.Appearance = ControlAppearance.Primary;
         }
         else
         {
-            StatusDot.SetResourceReference(Shape.FillProperty, "StatusActiveBrush");
-            StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_Active");
+            if (paused)
+            {
+                StatusDot.SetResourceReference(Shape.FillProperty, "StatusPausedBrush");
+                StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_Paused");
+            }
+            else if (tempPaused)
+            {
+                StatusDot.SetResourceReference(Shape.FillProperty, "StatusPausedBrush");
+                StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_TestingPaused");
+            }
+            else
+            {
+                StatusDot.SetResourceReference(Shape.FillProperty, "StatusActiveBrush");
+                StatusChipText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Str_Status_Active");
+            }
+
+            HeaderEngineToggleButton.SetResourceReference(ContentProperty, "Str_Engine_Stop");
+            HeaderEngineToggleButton.Icon = new SymbolIcon(SymbolRegular.Stop24);
+            HeaderEngineToggleButton.Appearance = ControlAppearance.Secondary;
         }
     }
 
@@ -100,8 +115,20 @@ public partial class MainWindow : FluentWindow
         _coordinator.IsGlobalDisable = false;
     }
 
-    private void OnStartEngineClick(object sender, RoutedEventArgs e)
+    private async void OnStartEngineClick(object sender, RoutedEventArgs e)
     {
-        _coordinator.StartBackgroundEngineManually();
+        await _coordinator.StartBackgroundEngineAsync();
+    }
+
+    private async void OnHeaderEngineToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator.IsEngineConnected)
+        {
+            await _coordinator.StopBackgroundEngineAsync();
+        }
+        else
+        {
+            await _coordinator.StartBackgroundEngineAsync();
+        }
     }
 }

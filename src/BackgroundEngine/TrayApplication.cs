@@ -433,7 +433,7 @@ internal sealed unsafe class TrayApplication : IDisposable
     {
         if (_hwnd != IntPtr.Zero)
         {
-            Win32Api.PostMessageW(_hwnd, Win32Api.WmDestroy, IntPtr.Zero, IntPtr.Zero);
+            Win32Api.PostMessageW(_hwnd, Win32Api.WmAppExit, IntPtr.Zero, IntPtr.Zero);
         }
         else
         {
@@ -476,8 +476,15 @@ internal sealed unsafe class TrayApplication : IDisposable
                 app.UpdateTrayTooltip();
                 return IntPtr.Zero;
 
+            case Win32Api.WmClose:
+            case Win32Api.WmAppExit:
+                Win32Api.DestroyWindow(hwnd);
+                return IntPtr.Zero;
+
             case Win32Api.WmDestroy:
+                app.UninstallKeyboardHook();
                 app.RemoveTrayIcon();
+                app._hwnd = IntPtr.Zero;
                 Win32Api.PostQuitMessage(0);
                 return IntPtr.Zero;
         }

@@ -36,7 +36,9 @@ public partial class SettingsView : UserControl
         if (e.PropertyName is nameof(AppCoordinator.ThemePreference)
             or nameof(AppCoordinator.LanguagePreference)
             or nameof(AppCoordinator.IsGlobalDisable)
-            or nameof(AppCoordinator.IsAutostartEnabled))
+            or nameof(AppCoordinator.IsAutostartEnabled)
+            or nameof(AppCoordinator.IsEngineConnected)
+            or nameof(AppCoordinator.IsEngineBusy))
         {
             SyncControlsFromCoordinator();
         }
@@ -56,6 +58,19 @@ public partial class SettingsView : UserControl
             SelectComboByTag(LanguageComboBox, _coordinator.LanguagePreference.ToString());
             AutostartToggle.IsChecked = _coordinator.IsAutostartEnabled;
             GlobalDisableToggle.IsChecked = _coordinator.IsGlobalDisable;
+
+            bool running = _coordinator.IsEngineConnected;
+            bool busy = _coordinator.IsEngineBusy;
+
+            StartEngineButton.IsEnabled = !running && !busy;
+            StopEngineButton.IsEnabled = running && !busy;
+
+            SettingsEngineDot.SetResourceReference(
+                System.Windows.Shapes.Shape.FillProperty,
+                running ? "StatusActiveBrush" : "StatusPausedBrush");
+            SettingsEngineStatusText.SetResourceReference(
+                System.Windows.Controls.TextBlock.TextProperty,
+                running ? "Str_Status_Active" : "Str_Status_Offline");
         }
         finally
         {
@@ -72,6 +87,40 @@ public partial class SettingsView : UserControl
                 comboBox.SelectedItem = cbi;
                 return;
             }
+        }
+    }
+
+    private async void OnStartEngineClick(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator is null)
+        {
+            return;
+        }
+
+        var (ok, error) = await _coordinator.StartBackgroundEngineAsync();
+        if (ok)
+        {
+            ShowStatus(InfoBarSeverity.Success, _coordinator.Localization.GetString("Str_Msg_EngineStarted"));
+        }
+        else
+        {
+            ShowStatus(
+                InfoBarSeverity.Error,
+                $"{_coordinator.Localization.GetString("Str_Msg_EngineStartError")} {error}");
+        }
+    }
+
+    private async void OnStopEngineClick(object sender, RoutedEventArgs e)
+    {
+        if (_coordinator is null)
+        {
+            return;
+        }
+
+        bool stopped = await _coordinator.StopBackgroundEngineAsync();
+        if (stopped)
+        {
+            ShowStatus(InfoBarSeverity.Informational, _coordinator.Localization.GetString("Str_Msg_EngineStopped"));
         }
     }
 

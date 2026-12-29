@@ -15,7 +15,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>BackgroundEngine</AssemblyName>
     <RootNamespace>BackgroundEngine</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>Keyboard Manager Background Engine</Product>
     <Description>Lightweight NativeAOT background keyboard remapping engine</Description>
   </PropertyGroup>

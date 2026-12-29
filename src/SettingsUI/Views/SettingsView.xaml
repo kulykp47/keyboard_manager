@@ -75,6 +75,57 @@
                        Foreground="{DynamicResource MutedForegroundBrush}"
                        Margin="2,4,0,8" />
 
+            <ui:CardControl Icon="{ui:SymbolIcon Flash24}" Margin="0,0,0,8">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Str_Settings_Engine_Title}"
+                                       FontSize="14"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource SubtlePillBackground}"
+                                    CornerRadius="5"
+                                    Padding="8,2"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="SettingsEngineDot"
+                                             Width="7"
+                                             Height="7"
+                                             Fill="{DynamicResource StatusPausedBrush}"
+                                             Margin="0,0,5,0"
+                                             VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SettingsEngineStatusText"
+                                               Text="{DynamicResource Str_Status_Offline}"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Settings_Engine_Desc}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+
+                <StackPanel Orientation="Horizontal">
+                    <ui:Button x:Name="StartEngineButton"
+                               Content="{DynamicResource Str_Engine_Start}"
+                               Icon="{ui:SymbolIcon Play24}"
+                               Appearance="Primary"
+                               Margin="0,0,8,0"
+                               Click="OnStartEngineClick" />
+                    <ui:Button x:Name="StopEngineButton"
+                               Content="{DynamicResource Str_Engine_Stop}"
+                               Icon="{ui:SymbolIcon Stop24}"
+                               Appearance="Secondary"
+                               Click="OnStopEngineClick" />
+                </StackPanel>
+            </ui:CardControl>
+
             <ui:CardControl Icon="{ui:SymbolIcon Power24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>

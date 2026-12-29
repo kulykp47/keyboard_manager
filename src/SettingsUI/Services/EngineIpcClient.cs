@@ -8,8 +8,8 @@ namespace KeyboardManager.Services;
 
 /// <summary>
 /// Persistent Named Pipe client connecting SettingsUI to the NativeAOT BackgroundEngine.
-/// Keeping the pipe open lets BackgroundEngine automatically release temporary pause leases
-/// the instant SettingsUI exits or crashes.
+/// Supports starting and gracefully stopping BackgroundEngine.exe directly from SettingsUI,
+/// and automatically releases temporary pause leases on disconnect.
 /// </summary>
 public sealed class EngineIpcClient : IDisposable
 {
@@ -69,8 +69,10 @@ public sealed class EngineIpcClient : IDisposable
         return null;
     }
 
-    public bool EnsureEngineRunningAndConnect()
+    public bool StartEngine(out string? errorMessage)
     {
+        errorMessage = null;
+
         if (TryPing())
         {
             return true;
@@ -79,6 +81,7 @@ public sealed class EngineIpcClient : IDisposable
         string? exePath = ResolveBackgroundEnginePath();
         if (exePath is null)
         {
+            errorMessage = "BackgroundEngine.exe not found next to SettingsUI.exe.";
             return false;
         }
 
@@ -91,12 +94,13 @@ public sealed class EngineIpcClient : IDisposable
                 UseShellExecute = true
             });
         }
-        catch
+        catch (Exception ex)
         {
+            errorMessage = ex.Message;
             return false;
         }
 
-        for (int attempt = 0; attempt < 20; attempt++)
+        for (int attempt = 0; attempt < 25; attempt++)
         {
             Thread.Sleep(100);
             if (TryPing())
@@ -105,7 +109,78 @@ public sealed class EngineIpcClient : IDisposable
             }
         }
 
+        errorMessage = "Timed out waiting for BackgroundEngine.exe to respond.";
         return false;
+    }
+
+    public bool StopEngine()
+    {
+        // 1) Request graceful shutdown over Named Pipe so tray icon and WH_KEYBOARD_LL clean up properly
+        _ = SendCommand(EngineIpcProtocol.CmdShutdown);
+
+        lock (_sync)
+        {
+            DisconnectLocked();
+        }
+
+        // 2) Wait briefly for graceful process exit
+        for (int attempt = 0; attempt < 15; attempt++)
+        {
+            if (!IsBackgroundEngineProcessRunning())
+            {
+                return true;
+            }
+
+            Thread.Sleep(100);
+        }
+
+        // 3) Fallback termination if a stale/unresponsive BackgroundEngine process remains
+        try
+        {
+            foreach (var proc in Process.GetProcessesByName("BackgroundEngine"))
+            {
+                using (proc)
+                {
+                    try
+                    {
+                        if (!proc.HasExited)
+                        {
+                            proc.Kill(entireProcessTree: false);
+                            proc.WaitForExit(1000);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore race if process already exited
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignore process enumeration errors
+        }
+
+        return !IsBackgroundEngineProcessRunning();
+    }
+
+    private static bool IsBackgroundEngineProcessRunning()
+    {
+        try
+        {
+            var procs = Process.GetProcessesByName("BackgroundEngine");
+            bool anyRunning = procs.Length > 0;
+            foreach (var proc in procs)
+            {
+                proc.Dispose();
+            }
+
+            return anyRunning;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public bool TryPing()
@@ -166,8 +241,8 @@ public sealed class EngineIpcClient : IDisposable
             {
                 DisconnectLocked();
 
-                // Retry once in case BackgroundEngine restarted
-                if (!EnsureConnectedLocked())
+                // Retry once in case BackgroundEngine restarted (do not retry SHUTDOWN)
+                if (command == EngineIpcProtocol.CmdShutdown || !EnsureConnectedLocked())
                 {
                     return null;
                 }
@@ -210,7 +285,6 @@ public sealed class EngineIpcClient : IDisposable
             _reader = new StreamReader(pipe, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
             _writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
 
-            // Re-apply temporary pause lease on reconnect if active
             if (_desiredTempPause)
             {
                 _writer.WriteLine(EngineIpcProtocol.CmdTempPauseOn);

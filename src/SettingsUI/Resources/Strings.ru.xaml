@@ -139,6 +139,10 @@
     <sys:String x:Key="Str_Lang_English">English</sys:String>
 
     <sys:String x:Key="Str_Settings_Section_System">Система и управление</sys:String>
+    <sys:String x:Key="Str_Settings_Engine_Title">Фоновый движок (BackgroundEngine)</sys:String>
+    <sys:String x:Key="Str_Settings_Engine_Desc">Лёгкий процесс в системном трее (меню: «Открыть настройки», «Пауза», «Выход»). Продолжает работать после закрытия этого окна.</sys:String>
+    <sys:String x:Key="Str_Engine_Start">Запустить</sys:String>
+    <sys:String x:Key="Str_Engine_Stop">Остановить</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Title">Автозапуск с Windows</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Desc">Запускать лёгкий фоновый движок BackgroundEngine.exe в трее при входе в Windows (через папку автозагрузки, без изменения реестра)</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Title">Глобальное отключение</sys:String>
@@ -155,6 +159,9 @@
     <sys:String x:Key="Str_Settings_Reset_Button">Сбросить настройки</sys:String>
 
     <!-- Notifications / Confirmations -->
+    <sys:String x:Key="Str_Msg_EngineStarted">Фоновый движок BackgroundEngine.exe запущен и работает в системном трее.</sys:String>
+    <sys:String x:Key="Str_Msg_EngineStartError">Не удалось запустить BackgroundEngine.exe:</sys:String>
+    <sys:String x:Key="Str_Msg_EngineStopped">Фоновый движок BackgroundEngine.exe остановлен.</sys:String>
     <sys:String x:Key="Str_Msg_ExportSuccess">Конфигурация успешно экспортирована.</sys:String>
     <sys:String x:Key="Str_Msg_ExportError">Ошибка экспорта конфигурации:</sys:String>
     <sys:String x:Key="Str_Msg_ImportSuccess">Конфигурация успешно импортирована.</sys:String>
