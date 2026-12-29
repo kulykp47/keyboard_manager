@@ -1,0 +1,177 @@
+<UserControl x:Class="KeyboardManager.Views.TesterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:KeyboardManager.Controls">
+
+    <Grid Margin="24,18,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource Str_Tester_Title}"
+                           FontSize="22"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource Str_Tester_Subtitle}"
+                           FontSize="13"
+                           Foreground="{DynamicResource MutedForegroundBrush}"
+                           Margin="0,3,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <ui:Button Grid.Column="1"
+                       Content="{DynamicResource Str_Tester_Reset}"
+                       Icon="{ui:SymbolIcon ArrowReset24}"
+                       Appearance="Secondary"
+                       VerticalAlignment="Center"
+                       Padding="16,8"
+                       Click="OnResetClick" />
+        </Grid>
+
+        <!-- Telemetry Bar -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceCardBackground}"
+                BorderBrush="{DynamicResource SurfaceCardBorder}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="16,12"
+                Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,22,0" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Str_Tester_LastKey}"
+                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <Border Background="{DynamicResource SubtlePillBackground}"
+                                CornerRadius="6"
+                                Padding="10,4">
+                            <TextBlock x:Name="LastKeyValueText"
+                                       Text="{DynamicResource Str_Tester_NonePressed}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ScanCodePanel"
+                                Orientation="Horizontal"
+                                Margin="0,0,22,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <TextBlock Text="{DynamicResource Str_Tester_ScanCode}"
+                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,6,0" />
+                        <TextBlock x:Name="ScanCodeValueText"
+                                   FontFamily="Consolas"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="RemapHintPanel"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <TextBlock Text="{DynamicResource Str_Tester_RemapHint}"
+                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,6,0" />
+                        <Border Background="{DynamicResource KeyCapPressedBackground}"
+                                CornerRadius="6"
+                                Padding="8,3">
+                            <TextBlock x:Name="RemapHintValueText"
+                                       Foreground="{DynamicResource KeyCapPressedForeground}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+                </WrapPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Str_Tester_TestedCounter}"
+                               Foreground="{DynamicResource MutedForegroundBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                    <Border Background="{DynamicResource SubtlePillBackground}"
+                            CornerRadius="6"
+                            Padding="10,4">
+                        <TextBlock x:Name="TestedCounterText"
+                                   Text="0 / 104"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Full-size Interactive Virtual Keyboard -->
+        <controls:VirtualKeyboardControl x:Name="VirtualKeyboard"
+                                         Grid.Row="2"
+                                         VerticalAlignment="Center" />
+
+        <!-- Legend Footer -->
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    Margin="0,16,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,0,24,0" VerticalAlignment="Center">
+                <Border Width="16"
+                        Height="16"
+                        CornerRadius="4"
+                        Background="{DynamicResource KeyCapIdleBackground}"
+                        BorderBrush="{DynamicResource KeyCapIdleBorder}"
+                        BorderThickness="1.5"
+                        Margin="0,0,8,0" />
+                <TextBlock Text="{DynamicResource Str_Tester_Legend_Idle}"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource MutedForegroundBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,24,0" VerticalAlignment="Center">
+                <Border Width="16"
+                        Height="16"
+                        CornerRadius="4"
+                        Background="{DynamicResource KeyCapPressedBackground}"
+                        BorderBrush="{DynamicResource KeyCapPressedBorder}"
+                        BorderThickness="1.5"
+                        Margin="0,0,8,0" />
+                <TextBlock Text="{DynamicResource Str_Tester_Legend_Pressed}"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource MutedForegroundBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="16"
+                        Height="16"
+                        CornerRadius="4"
+                        Background="{DynamicResource KeyCapTestedBackground}"
+                        BorderBrush="{DynamicResource KeyCapTestedBorder}"
+                        BorderThickness="1.5"
+                        Margin="0,0,8,0" />
+                <TextBlock Text="{DynamicResource Str_Tester_Legend_Tested}"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource MutedForegroundBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+
+</UserControl>

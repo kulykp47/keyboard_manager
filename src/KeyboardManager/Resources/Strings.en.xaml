@@ -1,0 +1,166 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- App & Navigation -->
+    <sys:String x:Key="Str_AppTitle">Keyboard Manager</sys:String>
+    <sys:String x:Key="Str_Tab_Tester">Tester</sys:String>
+    <sys:String x:Key="Str_Tab_Remap">Remapping</sys:String>
+    <sys:String x:Key="Str_Tab_Settings">Settings</sys:String>
+
+    <!-- Status / Global Banners -->
+    <sys:String x:Key="Str_GlobalDisableBanner_Title">Global Disable is active</sys:String>
+    <sys:String x:Key="Str_GlobalDisableBanner_Message">All key remappings are temporarily paused. Press Ctrl + Alt + F12 or turn off the toggle in Settings to resume.</sys:String>
+    <sys:String x:Key="Str_GlobalDisableBanner_Resume">Resume</sys:String>
+    <sys:String x:Key="Str_HookError_Title">Failed to initialize keyboard hook</sys:String>
+    <sys:String x:Key="Str_HookError_Message">The WH_KEYBOARD_LL system hook could not be installed. Try restarting the application.</sys:String>
+    <sys:String x:Key="Str_Status_Active">Active</sys:String>
+    <sys:String x:Key="Str_Status_Paused">Paused</sys:String>
+
+    <!-- Tab 1: Keyboard Tester -->
+    <sys:String x:Key="Str_Tester_Title">Keyboard Tester</sys:String>
+    <sys:String x:Key="Str_Tester_Subtitle">Press keys on your physical keyboard to inspect their response and verify hardware health.</sys:String>
+    <sys:String x:Key="Str_Tester_Reset">Reset</sys:String>
+    <sys:String x:Key="Str_Tester_Legend_Idle">Not tested</sys:String>
+    <sys:String x:Key="Str_Tester_Legend_Pressed">Held down</sys:String>
+    <sys:String x:Key="Str_Tester_Legend_Tested">Working</sys:String>
+    <sys:String x:Key="Str_Tester_LastKey">Last key:</sys:String>
+    <sys:String x:Key="Str_Tester_NonePressed">Press any key...</sys:String>
+    <sys:String x:Key="Str_Tester_TestedCounter">Tested:</sys:String>
+    <sys:String x:Key="Str_Tester_ScanCode">Scan code:</sys:String>
+    <sys:String x:Key="Str_Tester_RemapHint">Remapped to:</sys:String>
+
+    <!-- Tab 2: Key Remapping -->
+    <sys:String x:Key="Str_Remap_Title">Key Remapping</sys:String>
+    <sys:String x:Key="Str_Remap_Subtitle">Create rules to remap keys, disable keys, or trigger useful commands without modifying the Windows Registry.</sys:String>
+    <sys:String x:Key="Str_Remap_AddRule">Add rule</sys:String>
+    <sys:String x:Key="Str_Remap_Word_Key">Key</sys:String>
+    <sys:String x:Key="Str_Remap_Word_ChangeTo">remap to</sys:String>
+    <sys:String x:Key="Str_Remap_EmptyTitle">No remapping rules yet</sys:String>
+    <sys:String x:Key="Str_Remap_EmptySubtitle">Click "Add rule" to remap a key, disable it, or bind a built-in command.</sys:String>
+    <sys:String x:Key="Str_Remap_DeleteTooltip">Delete rule</sys:String>
+    <sys:String x:Key="Str_Remap_EnableTooltip">Enable or disable this rule</sys:String>
+    <sys:String x:Key="Str_Remap_DuplicateWarning">Note: another active rule above already uses this source key — the first rule takes priority.</sys:String>
+    <sys:String x:Key="Str_Remap_ActiveRules">Active rules:</sys:String>
+
+    <!-- Dropdown Items -->
+    <sys:String x:Key="Str_Menu_Disable">Disable</sys:String>
+    <sys:String x:Key="Str_Menu_Command">Command</sys:String>
+    <sys:String x:Key="Str_Menu_PickKey">Choose key</sys:String>
+    <sys:String x:Key="Str_Menu_PickKeyMouse">Choose key with mouse</sys:String>
+    <sys:String x:Key="Str_Placeholder_SelectKey">Select key...</sys:String>
+    <sys:String x:Key="Str_Placeholder_SelectAction">Select action...</sys:String>
+
+    <!-- Dialog: Press Desired Key -->
+    <sys:String x:Key="Str_KeyCapture_Title">Choose Key</sys:String>
+    <sys:String x:Key="Str_KeyCapture_Prompt">Press the desired key</sys:String>
+    <sys:String x:Key="Str_KeyCapture_Hint">Pressing another key automatically replaces the selection with the latest key pressed.</sys:String>
+    <sys:String x:Key="Str_KeyCapture_Waiting">Waiting for keypress...</sys:String>
+    <sys:String x:Key="Str_Dialog_Accept">Accept</sys:String>
+    <sys:String x:Key="Str_Dialog_Exit">Exit</sys:String>
+
+    <!-- Dialog: Pick Key With Mouse -->
+    <sys:String x:Key="Str_MousePicker_Title">Choose Key With Mouse</sys:String>
+    <sys:String x:Key="Str_MousePicker_Subtitle">Click a key on the virtual keyboard below (double-click confirms immediately).</sys:String>
+    <sys:String x:Key="Str_MousePicker_Selected">Selected key:</sys:String>
+    <sys:String x:Key="Str_MousePicker_None">None</sys:String>
+
+    <!-- Dialog: Command Picker -->
+    <sys:String x:Key="Str_CmdPicker_Title">Choose Command</sys:String>
+    <sys:String x:Key="Str_CmdPicker_Subtitle">Select an action to trigger when the source key is pressed.</sys:String>
+    <sys:String x:Key="Str_CmdPicker_VirtualKeyLabel">Virtual function key (F13–F24):</sys:String>
+    <sys:String x:Key="Str_CmdPicker_VirtualKeyNote">Emits a real holdable F13–F24 key without triggering the original key — ideal for game, Discord, or OBS keybinds.</sys:String>
+    <sys:String x:Key="Str_CmdCat_Input">Input &amp; Virtual Keys</sys:String>
+    <sys:String x:Key="Str_CmdCat_Windows">Window Management</sys:String>
+    <sys:String x:Key="Str_CmdCat_Clipboard">Clipboard &amp; Editing</sys:String>
+    <sys:String x:Key="Str_CmdCat_Media">Media &amp; System</sys:String>
+
+    <!-- Commands -->
+    <sys:String x:Key="Cmd_SwitchLanguage">Switch input language</sys:String>
+    <sys:String x:Key="CmdDesc_SwitchLanguage">Switches the active keyboard layout with a single key press</sys:String>
+    <sys:String x:Key="Cmd_VirtualFunctionKey">New virtual key (F13–F24)</sys:String>
+    <sys:String x:Key="CmdDesc_VirtualFunctionKey">Maps to an unused F13–F24 key so you can bind it in games and apps</sys:String>
+    <sys:String x:Key="Cmd_MinimizeWindow">Minimize window</sys:String>
+    <sys:String x:Key="CmdDesc_MinimizeWindow">Minimizes the currently active window</sys:String>
+    <sys:String x:Key="Cmd_MaximizeOrRestoreWindow">Maximize / restore window</sys:String>
+    <sys:String x:Key="CmdDesc_MaximizeOrRestoreWindow">Toggles maximizing and restoring the active window</sys:String>
+    <sys:String x:Key="Cmd_CloseWindow">Close window</sys:String>
+    <sys:String x:Key="CmdDesc_CloseWindow">Closes the currently active window</sys:String>
+    <sys:String x:Key="Cmd_ToggleAlwaysOnTop">Toggle always on top</sys:String>
+    <sys:String x:Key="CmdDesc_ToggleAlwaysOnTop">Pins or unpins the active window above all other windows</sys:String>
+    <sys:String x:Key="Cmd_Copy">Copy (Ctrl+C)</sys:String>
+    <sys:String x:Key="CmdDesc_Copy">Copies the current selection to the clipboard</sys:String>
+    <sys:String x:Key="Cmd_Paste">Paste (Ctrl+V)</sys:String>
+    <sys:String x:Key="CmdDesc_Paste">Pastes content from the clipboard</sys:String>
+    <sys:String x:Key="Cmd_Cut">Cut (Ctrl+X)</sys:String>
+    <sys:String x:Key="CmdDesc_Cut">Cuts the current selection to the clipboard</sys:String>
+    <sys:String x:Key="Cmd_SelectAll">Select all (Ctrl+A)</sys:String>
+    <sys:String x:Key="CmdDesc_SelectAll">Selects all content in the active control or window</sys:String>
+    <sys:String x:Key="Cmd_Undo">Undo (Ctrl+Z)</sys:String>
+    <sys:String x:Key="CmdDesc_Undo">Undoes the last action</sys:String>
+    <sys:String x:Key="Cmd_Redo">Redo (Ctrl+Y)</sys:String>
+    <sys:String x:Key="CmdDesc_Redo">Redoes the previously undone action</sys:String>
+    <sys:String x:Key="Cmd_MediaPlayPause">Play / Pause</sys:String>
+    <sys:String x:Key="CmdDesc_MediaPlayPause">Toggles media playback</sys:String>
+    <sys:String x:Key="Cmd_MediaNextTrack">Next track</sys:String>
+    <sys:String x:Key="CmdDesc_MediaNextTrack">Skips to the next media track</sys:String>
+    <sys:String x:Key="Cmd_MediaPrevTrack">Previous track</sys:String>
+    <sys:String x:Key="CmdDesc_MediaPrevTrack">Returns to the previous media track</sys:String>
+    <sys:String x:Key="Cmd_VolumeUp">Volume up</sys:String>
+    <sys:String x:Key="CmdDesc_VolumeUp">Increases system volume</sys:String>
+    <sys:String x:Key="Cmd_VolumeDown">Volume down</sys:String>
+    <sys:String x:Key="CmdDesc_VolumeDown">Decreases system volume</sys:String>
+    <sys:String x:Key="Cmd_VolumeMute">Mute audio</sys:String>
+    <sys:String x:Key="CmdDesc_VolumeMute">Mutes or unmutes system audio</sys:String>
+    <sys:String x:Key="Cmd_Screenshot">Screenshot (Win+Shift+S)</sys:String>
+    <sys:String x:Key="CmdDesc_Screenshot">Launches Snipping Tool to capture the screen</sys:String>
+    <sys:String x:Key="Cmd_ShowDesktop">Show desktop (Win+D)</sys:String>
+    <sys:String x:Key="CmdDesc_ShowDesktop">Minimizes or restores all windows to show the desktop</sys:String>
+    <sys:String x:Key="Cmd_LockWorkstation">Lock workstation</sys:String>
+    <sys:String x:Key="CmdDesc_LockWorkstation">Immediately locks the Windows session</sys:String>
+
+    <!-- Tab 3: Settings -->
+    <sys:String x:Key="Str_Settings_Title">Settings</sys:String>
+    <sys:String x:Key="Str_Settings_Section_Appearance">Appearance &amp; Language</sys:String>
+    <sys:String x:Key="Str_Settings_Theme_Title">App theme</sys:String>
+    <sys:String x:Key="Str_Settings_Theme_Desc">Choose your preferred Windows 11 appearance</sys:String>
+    <sys:String x:Key="Str_Theme_System">System (default)</sys:String>
+    <sys:String x:Key="Str_Theme_Light">Light</sys:String>
+    <sys:String x:Key="Str_Theme_Dark">Dark</sys:String>
+
+    <sys:String x:Key="Str_Settings_Lang_Title">App language</sys:String>
+    <sys:String x:Key="Str_Settings_Lang_Desc">Interface language switches immediately without restarting</sys:String>
+    <sys:String x:Key="Str_Lang_System">System (default)</sys:String>
+    <sys:String x:Key="Str_Lang_Russian">Русский</sys:String>
+    <sys:String x:Key="Str_Lang_English">English</sys:String>
+
+    <sys:String x:Key="Str_Settings_Section_System">System &amp; Control</sys:String>
+    <sys:String x:Key="Str_Settings_Autostart_Title">Start with Windows</sys:String>
+    <sys:String x:Key="Str_Settings_Autostart_Desc">Launch automatically when signing in (via Startup folder shortcut, without modifying the Registry)</sys:String>
+    <sys:String x:Key="Str_Settings_GlobalDisable_Title">Global disable</sys:String>
+    <sys:String x:Key="Str_Settings_GlobalDisable_Desc">Temporarily disables all remappings without deleting your list. Emergency hotkey: Ctrl + Alt + F12</sys:String>
+
+    <sys:String x:Key="Str_Settings_Section_Config">Configuration &amp; Reset</sys:String>
+    <sys:String x:Key="Str_Settings_ExportImport_Title">Export &amp; import configuration (JSON)</sys:String>
+    <sys:String x:Key="Str_Settings_ExportImport_Desc">Save your rules and settings to a JSON file or transfer them to another PC</sys:String>
+    <sys:String x:Key="Str_Settings_Export">Export JSON</sys:String>
+    <sys:String x:Key="Str_Settings_Import">Import JSON</sys:String>
+
+    <sys:String x:Key="Str_Settings_Reset_Title">Reset settings</sys:String>
+    <sys:String x:Key="Str_Settings_Reset_Desc">Deletes all remapping rules and restores default application preferences</sys:String>
+    <sys:String x:Key="Str_Settings_Reset_Button">Reset settings</sys:String>
+
+    <!-- Notifications / Confirmations -->
+    <sys:String x:Key="Str_Msg_ExportSuccess">Configuration exported successfully.</sys:String>
+    <sys:String x:Key="Str_Msg_ExportError">Failed to export configuration:</sys:String>
+    <sys:String x:Key="Str_Msg_ImportSuccess">Configuration imported successfully.</sys:String>
+    <sys:String x:Key="Str_Msg_ImportError">Failed to import configuration file:</sys:String>
+    <sys:String x:Key="Str_Msg_AutostartError">Failed to update startup shortcut:</sys:String>
+    <sys:String x:Key="Str_Msg_ResetConfirm_Title">Reset Settings</sys:String>
+    <sys:String x:Key="Str_Msg_ResetConfirm_Body">Delete all remapping rules and restore all application settings to their defaults?</sys:String>
+    <sys:String x:Key="Str_Msg_ResetSuccess">All settings and remapping rules have been reset.</sys:String>
+    <sys:String x:Key="Str_FileFilter_Json">JSON Configuration Files (*.json)|*.json|All Files (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Yes">Yes</sys:String>
+    <sys:String x:Key="Str_Cancel">Cancel</sys:String>
+
+</ResourceDictionary>

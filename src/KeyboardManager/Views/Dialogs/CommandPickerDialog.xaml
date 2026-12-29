@@ -1,0 +1,135 @@
+<ui:FluentWindow x:Class="KeyboardManager.Views.Dialogs.CommandPickerDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="{DynamicResource Str_CmdPicker_Title}"
+                 Width="580"
+                 Height="620"
+                 MinWidth="500"
+                 MinHeight="500"
+                 WindowStartupLocation="CenterOwner"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 ShowInTaskbar="False">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0"
+                     Title="{DynamicResource Str_CmdPicker_Title}"
+                     ShowMinimize="False"
+                     ShowMaximize="False" />
+
+        <TextBlock Grid.Row="1"
+                   Text="{DynamicResource Str_CmdPicker_Subtitle}"
+                   FontSize="13"
+                   Foreground="{DynamicResource MutedForegroundBrush}"
+                   Margin="24,8,24,12"
+                   TextWrapping="Wrap" />
+
+        <ListBox x:Name="CommandsListBox"
+                 Grid.Row="2"
+                 Margin="24,0,24,12"
+                 SelectionMode="Single"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectionChanged="OnCommandSelectionChanged"
+                 MouseDoubleClick="OnCommandsListDoubleClick">
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MutedForegroundBrush}"
+                                       Margin="6,10,6,4" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="4,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ui:SymbolIcon Grid.Column="0"
+                                       Symbol="{Binding Icon}"
+                                       FontSize="20"
+                                       VerticalAlignment="Center"
+                                       Margin="2,0,14,0" />
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Description}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource MutedForegroundBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Extra panel shown when "New virtual key (F13-F24)" is selected -->
+        <Border x:Name="VirtualKeyPanel"
+                Grid.Row="3"
+                Margin="24,0,24,14"
+                Padding="14,12"
+                CornerRadius="8"
+                Background="{DynamicResource SurfaceCardBackground}"
+                BorderBrush="{DynamicResource KeyCapPressedBorder}"
+                BorderThickness="1"
+                Visibility="Collapsed">
+            <StackPanel>
+                <DockPanel LastChildFill="False">
+                    <TextBlock Text="{DynamicResource Str_CmdPicker_VirtualKeyLabel}"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               DockPanel.Dock="Left" />
+                    <ComboBox x:Name="VirtualKeyComboBox"
+                              Width="120"
+                              DockPanel.Dock="Right" />
+                </DockPanel>
+                <TextBlock Text="{DynamicResource Str_CmdPicker_VirtualKeyNote}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource MutedForegroundBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="4"
+                BorderBrush="{DynamicResource SurfaceCardBorder}"
+                BorderThickness="0,1,0,0"
+                Padding="24,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button x:Name="AcceptButton"
+                           Content="{DynamicResource Str_Dialog_Accept}"
+                           Appearance="Primary"
+                           IsEnabled="False"
+                           MinWidth="112"
+                           Margin="0,0,10,0"
+                           Click="OnAcceptClick" />
+                <ui:Button Content="{DynamicResource Str_Dialog_Exit}"
+                           Appearance="Secondary"
+                           MinWidth="112"
+                           Click="OnExitClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
+
+</ui:FluentWindow>
