@@ -10,16 +10,20 @@
 
     <!-- Status / Global Banners -->
     <sys:String x:Key="Str_GlobalDisableBanner_Title">Global Disable is active</sys:String>
-    <sys:String x:Key="Str_GlobalDisableBanner_Message">All key remappings are temporarily paused. Press Ctrl + Alt + F12 or turn off the toggle in Settings to resume.</sys:String>
+    <sys:String x:Key="Str_GlobalDisableBanner_Message">All key remappings are temporarily paused. Press Ctrl + Alt + F12, uncheck Pause in the tray menu, or turn off the toggle in Settings.</sys:String>
     <sys:String x:Key="Str_GlobalDisableBanner_Resume">Resume</sys:String>
-    <sys:String x:Key="Str_HookError_Title">Failed to initialize keyboard hook</sys:String>
-    <sys:String x:Key="Str_HookError_Message">The WH_KEYBOARD_LL system hook could not be installed. Try restarting the application.</sys:String>
-    <sys:String x:Key="Str_Status_Active">Active</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Title">Background engine is not running</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Message">BackgroundEngine.exe is currently stopped — key remappings are inactive. Start the engine to apply your rules.</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Start">Start engine</sys:String>
+    <sys:String x:Key="Str_Status_Active">Engine active</sys:String>
     <sys:String x:Key="Str_Status_Paused">Paused</sys:String>
+    <sys:String x:Key="Str_Status_TestingPaused">Paused (testing)</sys:String>
+    <sys:String x:Key="Str_Status_Offline">Engine stopped</sys:String>
 
     <!-- Tab 1: Keyboard Tester -->
     <sys:String x:Key="Str_Tester_Title">Keyboard Tester</sys:String>
     <sys:String x:Key="Str_Tester_Subtitle">Press keys on your physical keyboard to inspect their response and verify hardware health.</sys:String>
+    <sys:String x:Key="Str_Tester_PauseRemaps">Pause remaps while testing</sys:String>
     <sys:String x:Key="Str_Tester_Reset">Reset</sys:String>
     <sys:String x:Key="Str_Tester_Legend_Idle">Not tested</sys:String>
     <sys:String x:Key="Str_Tester_Legend_Pressed">Held down</sys:String>
@@ -136,7 +140,7 @@
 
     <sys:String x:Key="Str_Settings_Section_System">System &amp; Control</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Title">Start with Windows</sys:String>
-    <sys:String x:Key="Str_Settings_Autostart_Desc">Launch automatically when signing in (via Startup folder shortcut, without modifying the Registry)</sys:String>
+    <sys:String x:Key="Str_Settings_Autostart_Desc">Launch the lightweight BackgroundEngine.exe in the system tray at sign-in (via Startup folder shortcut, without modifying the Registry)</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Title">Global disable</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Desc">Temporarily disables all remappings without deleting your list. Emergency hotkey: Ctrl + Alt + F12</sys:String>
 

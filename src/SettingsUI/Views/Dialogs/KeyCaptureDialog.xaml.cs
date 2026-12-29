@@ -1,21 +1,18 @@
 using System.Windows;
 using System.Windows.Controls;
-using KeyboardManager.Core.Engine;
 using KeyboardManager.Core.Models;
-using KeyboardManager.Services;
+using KeyboardManager.ViewModels;
 using Wpf.Ui.Controls;
 
 namespace KeyboardManager.Views.Dialogs;
 
 public partial class KeyCaptureDialog : FluentWindow
 {
-    private readonly RemapEngine _engine;
-    private readonly LocalizationService _localization;
+    private readonly AppCoordinator _coordinator;
 
-    public KeyCaptureDialog(RemapEngine engine, LocalizationService localization)
+    public KeyCaptureDialog(AppCoordinator coordinator)
     {
-        _engine = engine;
-        _localization = localization;
+        _coordinator = coordinator;
 
         InitializeComponent();
 
@@ -27,22 +24,24 @@ public partial class KeyCaptureDialog : FluentWindow
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        _engine.KeyCaptured += OnEngineKeyCaptured;
-        _engine.SetCaptureMode(true);
+        _coordinator.SetCaptureTemporaryPause(true);
+        _coordinator.UiObserver.KeyCaptured += OnObserverKeyCaptured;
+        _coordinator.UiObserver.SetCaptureMode(true);
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        _engine.KeyCaptured -= OnEngineKeyCaptured;
-        _engine.SetCaptureMode(false);
+        _coordinator.UiObserver.KeyCaptured -= OnObserverKeyCaptured;
+        _coordinator.UiObserver.SetCaptureMode(false);
+        _coordinator.SetCaptureTemporaryPause(false);
     }
 
-    private void OnEngineKeyCaptured(KeyCode key)
+    private void OnObserverKeyCaptured(KeyCode key)
     {
         Dispatcher.BeginInvoke(() =>
         {
             CapturedKey = key;
-            CapturedKeyLabel.Text = KeyCatalog.GetDisplayName(key, _localization.IsRussian);
+            CapturedKeyLabel.Text = KeyCatalog.GetDisplayName(key, _coordinator.Localization.IsRussian);
             CapturedKeyHexLabel.Text = KeyCatalog.GetHexCode(key);
             CapturedKeyHexLabel.Visibility = Visibility.Visible;
 

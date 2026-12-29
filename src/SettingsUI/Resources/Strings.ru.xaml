@@ -10,16 +10,20 @@
 
     <!-- Status / Global Banners -->
     <sys:String x:Key="Str_GlobalDisableBanner_Title">Глобальное отключение активно</sys:String>
-    <sys:String x:Key="Str_GlobalDisableBanner_Message">Все переназначения временно приостановлены. Нажмите Ctrl + Alt + F12 или выключите тумблер в настройках, чтобы возобновить работу.</sys:String>
+    <sys:String x:Key="Str_GlobalDisableBanner_Message">Все переназначения временно приостановлены. Нажмите Ctrl + Alt + F12, снимите «Пауза» в трее или выключите тумблер в настройках.</sys:String>
     <sys:String x:Key="Str_GlobalDisableBanner_Resume">Включить обратно</sys:String>
-    <sys:String x:Key="Str_HookError_Title">Не удалось запустить перехват клавиатуры</sys:String>
-    <sys:String x:Key="Str_HookError_Message">Системный хук WH_KEYBOARD_LL не был установлен. Попробуйте перезапустить приложение.</sys:String>
-    <sys:String x:Key="Str_Status_Active">Активно</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Title">Фоновый движок не запущен</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Message">Процесс BackgroundEngine.exe сейчас не активен — переназначения не применяются. Запустите движок, чтобы правила начали работать.</sys:String>
+    <sys:String x:Key="Str_EngineOffline_Start">Запустить движок</sys:String>
+    <sys:String x:Key="Str_Status_Active">Движок активен</sys:String>
     <sys:String x:Key="Str_Status_Paused">На паузе</sys:String>
+    <sys:String x:Key="Str_Status_TestingPaused">Пауза (проверка)</sys:String>
+    <sys:String x:Key="Str_Status_Offline">Движок остановлен</sys:String>
 
     <!-- Tab 1: Keyboard Tester -->
     <sys:String x:Key="Str_Tester_Title">Проверка клавиатуры</sys:String>
     <sys:String x:Key="Str_Tester_Subtitle">Нажимайте клавиши на физической клавиатуре, чтобы проверить их отклик и работоспособность.</sys:String>
+    <sys:String x:Key="Str_Tester_PauseRemaps">Пауза ремапов при проверке</sys:String>
     <sys:String x:Key="Str_Tester_Reset">Сбросить</sys:String>
     <sys:String x:Key="Str_Tester_Legend_Idle">Не проверена</sys:String>
     <sys:String x:Key="Str_Tester_Legend_Pressed">Удерживается</sys:String>
@@ -34,7 +38,7 @@
     <sys:String x:Key="Str_Remap_Title">Переназначение клавиш</sys:String>
     <sys:String x:Key="Str_Remap_Subtitle">Создавайте правила переназначения, отключения клавиш или запуска команд без изменения реестра Windows.</sys:String>
     <sys:String x:Key="Str_Remap_AddRule">Добавить правило</sys:String>
-    <sys:String x:Key="Str_Remap_Word_Key">Кнопку</sys:String>
+    <sys:String x:Key="Str_Remap_Word_Key">Клавишу</sys:String>
     <sys:String x:Key="Str_Remap_Word_ChangeTo">поменять на</sys:String>
     <sys:String x:Key="Str_Remap_EmptyTitle">Список переназначений пуст</sys:String>
     <sys:String x:Key="Str_Remap_EmptySubtitle">Нажмите «Добавить правило», чтобы переназначить клавишу, отключить её или назначить полезную команду.</sys:String>
@@ -136,7 +140,7 @@
 
     <sys:String x:Key="Str_Settings_Section_System">Система и управление</sys:String>
     <sys:String x:Key="Str_Settings_Autostart_Title">Автозапуск с Windows</sys:String>
-    <sys:String x:Key="Str_Settings_Autostart_Desc">Запускать приложение автоматически при входе в систему (через папку автозагрузки, без изменения реестра)</sys:String>
+    <sys:String x:Key="Str_Settings_Autostart_Desc">Запускать лёгкий фоновый движок BackgroundEngine.exe в трее при входе в Windows (через папку автозагрузки, без изменения реестра)</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Title">Глобальное отключение</sys:String>
     <sys:String x:Key="Str_Settings_GlobalDisable_Desc">Временно отключает все переназначения без удаления списка. Безопасная комбинация клавиш: Ctrl + Alt + F12</sys:String>
 

@@ -136,15 +136,20 @@
             </StackPanel>
         </Border>
 
-        <!-- Global Banners (Global Disable / Hook Error) -->
+        <!-- Global Banners (Engine Offline / Global Disable) -->
         <StackPanel Grid.Row="2" Margin="24,10,24,0">
-            <ui:InfoBar x:Name="HookErrorBanner"
-                        Title="{DynamicResource Str_HookError_Title}"
-                        Message="{DynamicResource Str_HookError_Message}"
+            <ui:InfoBar x:Name="EngineOfflineBanner"
+                        Title="{DynamicResource Str_EngineOffline_Title}"
+                        Message="{DynamicResource Str_EngineOffline_Message}"
                         Severity="Error"
                         IsClosable="False"
                         IsOpen="False"
-                        Margin="0,0,0,8" />
+                        Margin="0,0,0,8">
+                <ui:Button Content="{DynamicResource Str_EngineOffline_Start}"
+                           Appearance="Primary"
+                           Margin="0,8,0,0"
+                           Click="OnStartEngineClick" />
+            </ui:InfoBar>
 
             <ui:InfoBar x:Name="GlobalDisableBanner"
                         Title="{DynamicResource Str_GlobalDisableBanner_Title}"

@@ -10,11 +10,11 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>KeyboardManager</AssemblyName>
+    <AssemblyName>SettingsUI</AssemblyName>
     <RootNamespace>KeyboardManager</RootNamespace>
-    <Version>1.0.0</Version>
-    <Product>Keyboard Manager</Product>
-    <Description>Native Windows keyboard tester and low-level key remapper</Description>
+    <Version>2.0.0</Version>
+    <Product>Keyboard Manager Settings UI</Product>
+    <Description>Modern Windows 11 WPF configuration UI and keyboard tester for Keyboard Manager</Description>
   </PropertyGroup>
 
   <ItemGroup>

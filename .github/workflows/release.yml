@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to publish assets to (e.g. v1.0.0)"
+        description: "Release tag to publish assets to (e.g. v2.0.0)"
         required: false
         default: ""
 
@@ -35,12 +35,18 @@ jobs:
           dotnet build KeyboardManager.sln -c Release --no-restore
           dotnet test KeyboardManager.sln -c Release --no-build --verbosity normal
 
-      - name: Publish standalone & portable win-x64 executables
+      - name: Publish NativeAOT BackgroundEngine and SettingsUI (win-x64)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          New-Item -ItemType Directory -Force -Path dist/engine, dist/standalone, dist/portable | Out-Null
 
-          dotnet publish src/KeyboardManager/KeyboardManager.csproj `
+          # 1) Ultra-lightweight NativeAOT BackgroundEngine (no WPF/WinForms, ~5-15 MB RAM)
+          dotnet publish src/BackgroundEngine/BackgroundEngine.csproj `
+            -c Release -r win-x64 `
+            -o dist/engine
+
+          # 2) Standalone SettingsUI (self-contained single-file WPF)
+          dotnet publish src/SettingsUI/SettingsUI.csproj `
             -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
@@ -48,16 +54,22 @@ jobs:
             -p:DebugType=none -p:DebugSymbols=false `
             -o dist/standalone
 
-          dotnet publish src/KeyboardManager/KeyboardManager.csproj `
+          # 3) Compact SettingsUI (framework-dependent single-file WPF)
+          dotnet publish src/SettingsUI/SettingsUI.csproj `
             -c Release -r win-x64 --no-self-contained `
             -p:PublishSingleFile=true `
             -p:DebugType=none -p:DebugSymbols=false `
             -o dist/portable
 
-          Copy-Item dist/standalone/KeyboardManager.exe dist/KeyboardManager-win-x64-standalone.exe
-          Copy-Item dist/portable/KeyboardManager.exe dist/KeyboardManager-win-x64.exe
+          Copy-Item dist/engine/BackgroundEngine.exe dist/standalone/BackgroundEngine.exe
+          Copy-Item dist/engine/BackgroundEngine.exe dist/portable/BackgroundEngine.exe
 
-          Get-FileHash -Algorithm SHA256 dist/KeyboardManager-win-x64-standalone.exe, dist/KeyboardManager-win-x64.exe |
+          Compress-Archive -Path dist/standalone/BackgroundEngine.exe, dist/standalone/SettingsUI.exe `
+            -DestinationPath dist/KeyboardManager-win-x64-standalone.zip -Force
+          Compress-Archive -Path dist/portable/BackgroundEngine.exe, dist/portable/SettingsUI.exe `
+            -DestinationPath dist/KeyboardManager-win-x64.zip -Force
+
+          Get-FileHash -Algorithm SHA256 dist/KeyboardManager-win-x64-standalone.zip, dist/KeyboardManager-win-x64.zip |
             ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path -Leaf $_.Path)" } |
             Set-Content -Encoding utf8 dist/SHA256SUMS.txt
 
@@ -66,8 +78,8 @@ jobs:
         with:
           name: KeyboardManager-win-x64
           path: |
-            dist/KeyboardManager-win-x64-standalone.exe
-            dist/KeyboardManager-win-x64.exe
+            dist/KeyboardManager-win-x64-standalone.zip
+            dist/KeyboardManager-win-x64.zip
             dist/SHA256SUMS.txt
 
       - name: Upload assets to GitHub Release
@@ -80,15 +92,15 @@ jobs:
           gh release view $tag 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag `
-              dist/KeyboardManager-win-x64-standalone.exe `
-              dist/KeyboardManager-win-x64.exe `
+              dist/KeyboardManager-win-x64-standalone.zip `
+              dist/KeyboardManager-win-x64.zip `
               dist/SHA256SUMS.txt `
               --title "Keyboard Manager $tag" `
               --generate-notes
           } else {
             gh release upload $tag `
-              dist/KeyboardManager-win-x64-standalone.exe `
-              dist/KeyboardManager-win-x64.exe `
+              dist/KeyboardManager-win-x64-standalone.zip `
+              dist/KeyboardManager-win-x64.zip `
               dist/SHA256SUMS.txt `
               --clobber
           }

@@ -43,6 +43,7 @@ public sealed class RemapEngine
     private readonly HashSet<KeyCode> _activeSwallowedHolds = [];
 
     private bool _isGloballyDisabled;
+    private bool _isTemporarilyPaused;
     private bool _isCaptureMode;
 
     public RemapEngine(IKeyActionDispatcher dispatcher)
@@ -61,6 +62,28 @@ public sealed class RemapEngine
             lock (_syncRoot)
             {
                 return _isGloballyDisabled;
+            }
+        }
+    }
+
+    public bool IsTemporarilyPaused
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _isTemporarilyPaused;
+            }
+        }
+    }
+
+    public int ActiveRuleCount
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _activeRulesBySource.Count;
             }
         }
     }
@@ -131,6 +154,35 @@ public sealed class RemapEngine
         if (changed)
         {
             GlobalDisableChanged?.Invoke(disabled);
+        }
+    }
+
+    /// <summary>
+    /// Temporarily pauses remapping (e.g. while SettingsUI is on the Keyboard Tester tab)
+    /// without altering the persisted <see cref="IsGloballyDisabled"/> preference.
+    /// </summary>
+    public void SetTemporaryPause(bool paused)
+    {
+        List<KeyCode>? keysToRelease = null;
+
+        lock (_syncRoot)
+        {
+            if (_isTemporarilyPaused == paused)
+            {
+                return;
+            }
+
+            _isTemporarilyPaused = paused;
+            if (paused)
+            {
+                keysToRelease = CollectAndClearRemappedHoldsLocked();
+                _activeSwallowedHolds.Clear();
+            }
+        }
+
+        if (keysToRelease is { Count: > 0 })
+        {
+            ReleaseKeys(keysToRelease);
         }
     }
 
@@ -231,7 +283,7 @@ public sealed class RemapEngine
                 bool ctrlHeld = _physicalHeldKeys.Contains(KeyCode.LCtrl) || _physicalHeldKeys.Contains(KeyCode.RCtrl);
                 bool altHeld = _physicalHeldKeys.Contains(KeyCode.LAlt) || _physicalHeldKeys.Contains(KeyCode.RAlt);
 
-                if (rawEvent.IsKeyDown && !wasAlreadyDown && key == KeyCode.F12 && ctrlHeld && altHeld)
+                if (!_isTemporarilyPaused && rawEvent.IsKeyDown && !wasAlreadyDown && key == KeyCode.F12 && ctrlHeld && altHeld)
                 {
                     _isGloballyDisabled = !_isGloballyDisabled;
                     newGlobalDisableState = _isGloballyDisabled;
@@ -252,7 +304,7 @@ public sealed class RemapEngine
                         swallow = true;
                     }
                 }
-                else if (!_isGloballyDisabled && _activeRulesBySource.TryGetValue(key, out var rule))
+                else if (!_isGloballyDisabled && !_isTemporarilyPaused && _activeRulesBySource.TryGetValue(key, out var rule))
                 {
                     appliedRule = rule;
 

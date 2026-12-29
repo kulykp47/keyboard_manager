@@ -47,23 +47,39 @@ public sealed class AppConfig
     };
 }
 
+/// <summary>
+/// Source-generated System.Text.Json context for 100% NativeAOT compatibility without runtime reflection.
+/// </summary>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    AllowTrailingCommas = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AppConfig))]
+[JsonSerializable(typeof(RemapRule))]
+[JsonSerializable(typeof(List<RemapRule>))]
+public partial class AppConfigJsonContext : JsonSerializerContext
+{
+}
+
 public static class ConfigSerializer
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly AppConfigJsonContext RelaxedContext = new(new JsonSerializerOptions
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         AllowTrailingCommas = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter() }
-    };
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    });
 
     public static string Serialize(AppConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return JsonSerializer.Serialize(config, JsonOptions);
+        return JsonSerializer.Serialize(config, RelaxedContext.AppConfig);
     }
 
     public static bool TryDeserialize(string json, out AppConfig? config, out string? errorMessage)
@@ -79,7 +95,7 @@ public static class ConfigSerializer
 
         try
         {
-            var parsed = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions);
+            var parsed = JsonSerializer.Deserialize(json, AppConfigJsonContext.Default.AppConfig);
             if (parsed is null)
             {
                 errorMessage = "Configuration JSON resolved to null.";

@@ -212,7 +212,7 @@ public partial class RemapView : UserControl
             return KeyCode.None;
         }
 
-        var dialog = new KeyCaptureDialog(_coordinator.HookService.Engine, _coordinator.Localization)
+        var dialog = new KeyCaptureDialog(_coordinator)
         {
             Owner = Window.GetWindow(this)
         };

@@ -103,14 +103,32 @@ public sealed class ConfigAndLayoutTests
     }
 
     [Fact]
+    public void EngineIpcProtocol_StatusRoundTripsCorrectly()
+    {
+        string line = KeyboardManager.Core.Ipc.EngineIpcProtocol.FormatStatusResponse(
+            paused: true,
+            tempPaused: true,
+            hookActive: true,
+            activeRules: 7);
+
+        Assert.True(KeyboardManager.Core.Ipc.EngineIpcProtocol.TryParseStatusResponse(line, out var parsed));
+        Assert.True(parsed.IsGloballyDisabled);
+        Assert.True(parsed.IsTemporarilyPaused);
+        Assert.True(parsed.IsHookActive);
+        Assert.Equal(7, parsed.ActiveRuleCount);
+    }
+
+    [Fact]
     public void LocalizationDictionaries_RuAndEnHaveIdenticalNonEmptyKeys()
     {
         string root = FindRepoRoot();
-        string ruPath = Path.Combine(root, "src", "KeyboardManager", "Resources", "Strings.ru.xaml");
-        string enPath = Path.Combine(root, "src", "KeyboardManager", "Resources", "Strings.en.xaml");
+        string ruPath = Path.Combine(root, "src", "SettingsUI", "Resources", "Strings.ru.xaml");
+        string enPath = Path.Combine(root, "src", "SettingsUI", "Resources", "Strings.en.xaml");
 
         var ruKeys = ReadStringDictionary(ruPath);
         var enKeys = ReadStringDictionary(enPath);
+
+        Assert.Equal("Клавишу", ruKeys["Str_Remap_Word_Key"]);
 
         var missingInEn = ruKeys.Keys.Except(enKeys.Keys).ToList();
         var missingInRu = enKeys.Keys.Except(ruKeys.Keys).ToList();
@@ -159,8 +177,8 @@ public sealed class ConfigAndLayoutTests
             }
         }
 
-        // 2) Check every XAML SymbolIcon reference across the WPF project
-        string wpfDir = Path.Combine(root, "src", "KeyboardManager");
+        // 2) Check every XAML SymbolIcon reference across the SettingsUI WPF project
+        string wpfDir = Path.Combine(root, "src", "SettingsUI");
         var symbolRegex = new Regex(@"(?:\{ui:SymbolIcon\s+([A-Za-z0-9_]+)\}|Symbol=""([A-Za-z0-9_]+)"")", RegexOptions.Compiled);
         foreach (string xamlFile in Directory.EnumerateFiles(wpfDir, "*.xaml", SearchOption.AllDirectories))
         {

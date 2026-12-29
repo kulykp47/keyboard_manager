@@ -1,16 +1,15 @@
-using System.Runtime.InteropServices;
 using System.Threading.Channels;
+using BackgroundEngine.Native;
 using KeyboardManager.Core.Engine;
 using KeyboardManager.Core.Models;
-using KeyboardManager.Native;
 
-namespace KeyboardManager.Services;
+namespace BackgroundEngine.Services;
 
 /// <summary>
 /// Executes SendInput keystrokes and Win32 window/system commands sequentially on a dedicated background worker
 /// so the WH_KEYBOARD_LL hook callback never blocks and preserves strict FIFO key ordering.
 /// </summary>
-public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
+internal sealed unsafe class Win32InputDispatcher : IKeyActionDispatcher, IDisposable
 {
     private static readonly HashSet<string> ProtectedShellClasses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -28,11 +27,11 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
     private readonly Thread _workerThread;
     private bool _disposed;
 
-    public Win32KeyActionDispatcher()
+    public Win32InputDispatcher()
     {
         _workerThread = new Thread(ProcessQueue)
         {
-            Name = "KeyboardManager.InputDispatcher",
+            Name = "BackgroundEngine.InputDispatcher",
             IsBackground = true,
             Priority = ThreadPriority.AboveNormal
         };
@@ -98,71 +97,67 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
     private static void SendSingleKey(KeyCode key, bool isKeyUp)
     {
         var input = CreateKeyboardInput(key, isKeyUp);
-        var batch = new[] { input };
-        Win32Native.SendInput((uint)batch.Length, batch, Marshal.SizeOf<Win32Native.NativeInput>());
+        Win32Api.SendInput(1, &input, sizeof(Win32Api.NativeInput));
     }
 
     private static void SendKeyTap(KeyCode key)
     {
-        var batch = new[]
-        {
-            CreateKeyboardInput(key, isKeyUp: false),
-            CreateKeyboardInput(key, isKeyUp: true)
-        };
-        Win32Native.SendInput((uint)batch.Length, batch, Marshal.SizeOf<Win32Native.NativeInput>());
+        Win32Api.NativeInput* batch = stackalloc Win32Api.NativeInput[2];
+        batch[0] = CreateKeyboardInput(key, isKeyUp: false);
+        batch[1] = CreateKeyboardInput(key, isKeyUp: true);
+        Win32Api.SendInput(2, batch, sizeof(Win32Api.NativeInput));
     }
 
-    private static void SendKeyChord(params KeyCode[] keys)
+    private static void SendKeyChord(KeyCode k1, KeyCode k2)
     {
-        if (keys.Length == 0)
-        {
-            return;
-        }
-
-        var batch = new Win32Native.NativeInput[keys.Length * 2];
-        int index = 0;
-
-        for (int i = 0; i < keys.Length; i++)
-        {
-            batch[index++] = CreateKeyboardInput(keys[i], isKeyUp: false);
-        }
-
-        for (int i = keys.Length - 1; i >= 0; i--)
-        {
-            batch[index++] = CreateKeyboardInput(keys[i], isKeyUp: true);
-        }
-
-        Win32Native.SendInput((uint)batch.Length, batch, Marshal.SizeOf<Win32Native.NativeInput>());
+        Win32Api.NativeInput* batch = stackalloc Win32Api.NativeInput[4];
+        batch[0] = CreateKeyboardInput(k1, isKeyUp: false);
+        batch[1] = CreateKeyboardInput(k2, isKeyUp: false);
+        batch[2] = CreateKeyboardInput(k2, isKeyUp: true);
+        batch[3] = CreateKeyboardInput(k1, isKeyUp: true);
+        Win32Api.SendInput(4, batch, sizeof(Win32Api.NativeInput));
     }
 
-    private static Win32Native.NativeInput CreateKeyboardInput(KeyCode key, bool isKeyUp)
+    private static void SendKeyChord(KeyCode k1, KeyCode k2, KeyCode k3)
+    {
+        Win32Api.NativeInput* batch = stackalloc Win32Api.NativeInput[6];
+        batch[0] = CreateKeyboardInput(k1, isKeyUp: false);
+        batch[1] = CreateKeyboardInput(k2, isKeyUp: false);
+        batch[2] = CreateKeyboardInput(k3, isKeyUp: false);
+        batch[3] = CreateKeyboardInput(k3, isKeyUp: true);
+        batch[4] = CreateKeyboardInput(k2, isKeyUp: true);
+        batch[5] = CreateKeyboardInput(k1, isKeyUp: true);
+        Win32Api.SendInput(6, batch, sizeof(Win32Api.NativeInput));
+    }
+
+    private static Win32Api.NativeInput CreateKeyboardInput(KeyCode key, bool isKeyUp)
     {
         var (vk, isExtended) = KeyCatalog.ToWin32Key(key);
-        ushort scanCode = (ushort)(Win32Native.MapVirtualKey(vk, Win32Native.MapVkToVsc) & 0xFF);
+        ushort scanCode = (ushort)(Win32Api.MapVirtualKeyW(vk, Win32Api.MapVkToVsc) & 0xFF);
 
         uint flags = 0;
         if (isExtended)
         {
-            flags |= Win32Native.KeyEventFExtendedKey;
+            flags |= Win32Api.KeyEventFExtendedKey;
         }
 
         if (isKeyUp)
         {
-            flags |= Win32Native.KeyEventFKeyUp;
+            flags |= Win32Api.KeyEventFKeyUp;
         }
 
-        return new Win32Native.NativeInput
+        return new Win32Api.NativeInput
         {
-            Type = Win32Native.InputKeyboard,
-            Payload = new Win32Native.InputPayload
+            Type = Win32Api.InputKeyboard,
+            Payload = new Win32Api.InputPayload
             {
-                Keyboard = new Win32Native.KeyboardInputData
+                Keyboard = new Win32Api.KeyboardInputData
                 {
                     VirtualKey = vk,
                     ScanCode = scanCode,
                     Flags = flags,
                     Time = 0,
-                    ExtraInfo = Win32Native.KeyboardManagerExtraInfo
+                    ExtraInfo = Win32Api.KeyboardManagerExtraInfo
                 }
             }
         };
@@ -177,7 +172,7 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
                 break;
 
             case CommandAction.MinimizeWindow:
-                SendSysCommandToForegroundWindow(Win32Native.ScMinimize);
+                SendSysCommandToForegroundWindow(Win32Api.ScMinimize);
                 break;
 
             case CommandAction.MaximizeOrRestoreWindow:
@@ -185,7 +180,7 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
                 break;
 
             case CommandAction.CloseWindow:
-                SendSysCommandToForegroundWindow(Win32Native.ScClose);
+                SendSysCommandToForegroundWindow(Win32Api.ScClose);
                 break;
 
             case CommandAction.ToggleAlwaysOnTop:
@@ -249,14 +244,14 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
                 break;
 
             case CommandAction.LockWorkstation:
-                Win32Native.LockWorkStation();
+                Win32Api.LockWorkStation();
                 break;
         }
     }
 
     private static void SwitchInputLanguage()
     {
-        IntPtr foreground = Win32Native.GetForegroundWindow();
+        IntPtr foreground = Win32Api.GetForegroundWindow();
         if (foreground == IntPtr.Zero)
         {
             SendKeyChord(KeyCode.LWin, KeyCode.Space);
@@ -268,19 +263,18 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
             string.Equals(className, "Windows.UI.Core.CoreWindow", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(className, "Shell_TrayWnd", StringComparison.OrdinalIgnoreCase))
         {
-            // UWP / Modern Shell windows handle Win+Space system-wide via TextInputHost
             SendKeyChord(KeyCode.LWin, KeyCode.Space);
             return;
         }
 
-        uint threadId = Win32Native.GetWindowThreadProcessId(foreground, out _);
+        uint threadId = Win32Api.GetWindowThreadProcessId(foreground, out _);
         IntPtr targetWindow = foreground;
 
-        var guiInfo = new Win32Native.GuiThreadInfoData
+        var guiInfo = new Win32Api.GuiThreadInfoData
         {
-            Size = (uint)Marshal.SizeOf<Win32Native.GuiThreadInfoData>()
+            Size = (uint)sizeof(Win32Api.GuiThreadInfoData)
         };
-        if (threadId != 0 && Win32Native.GetGUIThreadInfo(threadId, ref guiInfo) && guiInfo.FocusWindow != IntPtr.Zero)
+        if (threadId != 0 && Win32Api.GetGUIThreadInfo(threadId, ref guiInfo) && guiInfo.FocusWindow != IntPtr.Zero)
         {
             targetWindow = guiInfo.FocusWindow;
         }
@@ -288,71 +282,73 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
         IntPtr nextLayout = ResolveNextKeyboardLayout(threadId);
         if (nextLayout != IntPtr.Zero)
         {
-            Win32Native.PostMessage(targetWindow, Win32Native.WmInputLangChangeRequest, IntPtr.Zero, nextLayout);
+            Win32Api.PostMessageW(targetWindow, Win32Api.WmInputLangChangeRequest, IntPtr.Zero, nextLayout);
         }
         else
         {
-            Win32Native.PostMessage(
+            Win32Api.PostMessageW(
                 targetWindow,
-                Win32Native.WmInputLangChangeRequest,
-                new IntPtr(Win32Native.InputLangChangeForward),
+                Win32Api.WmInputLangChangeRequest,
+                new IntPtr(Win32Api.InputLangChangeForward),
                 IntPtr.Zero);
         }
     }
 
     private static IntPtr ResolveNextKeyboardLayout(uint threadId)
     {
-        int count = Win32Native.GetKeyboardLayoutList(0, null);
-        if (count < 2)
+        int count = Win32Api.GetKeyboardLayoutList(0, null);
+        if (count < 2 || count > 64)
         {
             return IntPtr.Zero;
         }
 
-        var layouts = new IntPtr[count];
-        int fetched = Win32Native.GetKeyboardLayoutList(count, layouts);
+        IntPtr* layouts = stackalloc IntPtr[count];
+        int fetched = Win32Api.GetKeyboardLayoutList(count, layouts);
         if (fetched < 2)
         {
             return IntPtr.Zero;
         }
 
-        IntPtr current = Win32Native.GetKeyboardLayout(threadId);
-        int idx = Array.IndexOf(layouts, current, 0, fetched);
+        IntPtr current = Win32Api.GetKeyboardLayout(threadId);
+        int idx = -1;
+        for (int i = 0; i < fetched; i++)
+        {
+            if (layouts[i] == current)
+            {
+                idx = i;
+                break;
+            }
+        }
+
         int nextIdx = idx >= 0 ? (idx + 1) % fetched : 0;
         return layouts[nextIdx];
     }
 
     private static IntPtr GetOperableForegroundRootWindow()
     {
-        IntPtr foreground = Win32Native.GetForegroundWindow();
+        IntPtr foreground = Win32Api.GetForegroundWindow();
         if (foreground == IntPtr.Zero)
         {
             return IntPtr.Zero;
         }
 
-        IntPtr root = Win32Native.GetAncestor(foreground, Win32Native.GaRoot);
+        IntPtr root = Win32Api.GetAncestor(foreground, Win32Api.GaRoot);
         if (root == IntPtr.Zero)
         {
             root = foreground;
         }
 
         string className = GetWindowClassName(root);
-        if (ProtectedShellClasses.Contains(className))
-        {
-            return IntPtr.Zero;
-        }
-
-        return root;
+        return ProtectedShellClasses.Contains(className) ? IntPtr.Zero : root;
     }
 
     private static void SendSysCommandToForegroundWindow(int sysCommand)
     {
         IntPtr root = GetOperableForegroundRootWindow();
-        if (root == IntPtr.Zero)
+        if (root != IntPtr.Zero)
         {
-            return;
+            Win32Api.PostMessageW(root, Win32Api.WmSysCommand, new IntPtr(sysCommand), IntPtr.Zero);
         }
-
-        Win32Native.PostMessage(root, Win32Native.WmSysCommand, new IntPtr(sysCommand), IntPtr.Zero);
     }
 
     private static void ToggleMaximizeForegroundWindow()
@@ -363,8 +359,8 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
             return;
         }
 
-        int command = Win32Native.IsZoomed(root) ? Win32Native.ScRestore : Win32Native.ScMaximize;
-        Win32Native.PostMessage(root, Win32Native.WmSysCommand, new IntPtr(command), IntPtr.Zero);
+        int command = Win32Api.IsZoomed(root) ? Win32Api.ScRestore : Win32Api.ScMaximize;
+        Win32Api.PostMessageW(root, Win32Api.WmSysCommand, new IntPtr(command), IntPtr.Zero);
     }
 
     private static void ToggleAlwaysOnTopForegroundWindow()
@@ -375,24 +371,24 @@ public sealed class Win32KeyActionDispatcher : IKeyActionDispatcher, IDisposable
             return;
         }
 
-        long exStyle = Win32Native.GetWindowLongSafe(root, Win32Native.GwlExStyle).ToInt64();
-        bool isTopMost = (exStyle & Win32Native.WsExTopMost) != 0;
-        IntPtr insertAfter = isTopMost ? Win32Native.HwndNoTopMost : Win32Native.HwndTopMost;
+        long exStyle = Win32Api.GetWindowLongSafe(root, Win32Api.GwlExStyle).ToInt64();
+        bool isTopMost = (exStyle & Win32Api.WsExTopMost) != 0;
+        IntPtr insertAfter = isTopMost ? Win32Api.HwndNoTopMost : Win32Api.HwndTopMost;
 
-        Win32Native.SetWindowPos(
+        Win32Api.SetWindowPos(
             root,
             insertAfter,
             0,
             0,
             0,
             0,
-            Win32Native.SwpNoMove | Win32Native.SwpNoSize | Win32Native.SwpNoActivate);
+            Win32Api.SwpNoMove | Win32Api.SwpNoSize | Win32Api.SwpNoActivate);
     }
 
     private static string GetWindowClassName(IntPtr hwnd)
     {
-        var buffer = new char[256];
-        int length = Win32Native.GetClassName(hwnd, buffer, buffer.Length);
+        char* buffer = stackalloc char[256];
+        int length = Win32Api.GetClassNameW(hwnd, buffer, 256);
         return length > 0 ? new string(buffer, 0, length) : string.Empty;
     }
 

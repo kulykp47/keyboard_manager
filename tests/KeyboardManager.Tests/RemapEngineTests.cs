@@ -228,4 +228,36 @@ public sealed class RemapEngineTests
         Assert.Equal((ushort)0x0D, vk);
         Assert.True(isExt);
     }
+
+    [Fact]
+    public void TemporaryPause_PausesRemapsAndReleasesHeldKeysWithoutChangingGlobalDisable()
+    {
+        var dispatcher = new RecordingDispatcher();
+        var engine = new RemapEngine(dispatcher);
+        engine.SetRules([
+            new RemapRule { SourceKey = KeyCode.Tab, TargetType = RemapTargetType.Key, TargetKey = KeyCode.LShift }
+        ]);
+
+        // Hold Tab -> injects LShift
+        Assert.True(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: true)));
+        Assert.Equal(["Down:LShift"], dispatcher.Events);
+
+        // SettingsUI enables temporary pause (Tester tab active) -> LShift released, GlobalDisable stays false
+        engine.SetTemporaryPause(true);
+        Assert.False(engine.IsGloballyDisabled);
+        Assert.True(engine.IsTemporarilyPaused);
+        Assert.Equal(["Down:LShift", "Up:LShift"], dispatcher.Events);
+
+        // Physical keys pass through untouched while temporarily paused
+        Assert.False(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: false)));
+        Assert.False(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: true)));
+        Assert.False(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: false)));
+
+        // SettingsUI closes or leaves Tester tab -> remapping resumes immediately
+        engine.SetTemporaryPause(false);
+        Assert.False(engine.IsTemporarilyPaused);
+        Assert.True(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: true)));
+        Assert.True(engine.ProcessHookEvent(Raw(KeyCode.Tab, isDown: false)));
+        Assert.Equal(["Down:LShift", "Up:LShift", "Down:LShift", "Up:LShift"], dispatcher.Events);
+    }
 }

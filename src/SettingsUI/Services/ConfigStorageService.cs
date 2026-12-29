@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using KeyboardManager.Core.Ipc;
 using KeyboardManager.Core.Models;
 
 namespace KeyboardManager.Services;
@@ -15,10 +16,8 @@ public sealed class ConfigStorageService
 
     public ConfigStorageService()
     {
-        ConfigDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "KeyboardManager");
-        ConfigFilePath = Path.Combine(ConfigDirectory, "config.json");
+        ConfigDirectory = EngineIpcProtocol.GetConfigDirectory();
+        ConfigFilePath = EngineIpcProtocol.GetConfigFilePath();
     }
 
     public AppConfig Load()
@@ -48,8 +47,8 @@ public sealed class ConfigStorageService
         Directory.CreateDirectory(ConfigDirectory);
         string json = ConfigSerializer.Serialize(config);
 
-        // Atomic write via temp file to prevent corrupting config on sudden shutdown
-        string tempPath = ConfigFilePath + ".tmp";
+        // Atomic write via temp file to prevent BackgroundEngine FileSystemWatcher from reading partial files
+        string tempPath = ConfigFilePath + ".ui.tmp";
         File.WriteAllText(tempPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         File.Move(tempPath, ConfigFilePath, overwrite: true);
     }

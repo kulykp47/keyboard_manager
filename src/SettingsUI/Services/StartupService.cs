@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace KeyboardManager.Services;
 
 /// <summary>
-/// Manages autostart with Windows using a standard shortcut (.lnk) in the user's Startup folder,
-/// without modifying the Windows Registry.
+/// Manages Windows autostart by creating/removing a standard shortcut (.lnk) pointing to BackgroundEngine.exe
+/// in the user's Startup folder, without modifying the Windows Registry.
 /// </summary>
 public sealed class StartupService
 {
@@ -43,10 +43,10 @@ public sealed class StartupService
                 return true;
             }
 
-            string? exePath = Environment.ProcessPath;
-            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+            string? targetExePath = EngineIpcClient.ResolveBackgroundEnginePath();
+            if (string.IsNullOrWhiteSpace(targetExePath) || !File.Exists(targetExePath))
             {
-                errorMessage = "Unable to locate the executable path.";
+                errorMessage = "BackgroundEngine.exe not found next to SettingsUI.exe.";
                 return false;
             }
 
@@ -76,10 +76,10 @@ public sealed class StartupService
                 dynamic shortcut = shell.CreateShortcut(shortcutPath);
                 try
                 {
-                    shortcut.TargetPath = exePath;
-                    shortcut.WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory;
-                    shortcut.Description = "Keyboard Manager";
-                    shortcut.IconLocation = $"{exePath},0";
+                    shortcut.TargetPath = targetExePath;
+                    shortcut.WorkingDirectory = Path.GetDirectoryName(targetExePath) ?? AppContext.BaseDirectory;
+                    shortcut.Description = "Keyboard Manager Background Engine";
+                    shortcut.IconLocation = $"{targetExePath},0";
                     shortcut.Save();
                 }
                 finally

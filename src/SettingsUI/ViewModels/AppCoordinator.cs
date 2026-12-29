@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Threading;
+using KeyboardManager.Core.Ipc;
 using KeyboardManager.Core.Models;
 using KeyboardManager.Services;
 
@@ -167,16 +169,23 @@ public sealed class RemapRuleViewModel : ObservableObject
 }
 
 /// <summary>
-/// Central application state coordinator linking persistence, localization, theming, startup, and the WH_KEYBOARD_LL hook.
+/// Central SettingsUI state coordinator managing config persistence, localization, theming,
+/// BackgroundEngine Named Pipe IPC, and the local UI-only keyboard observer.
 /// </summary>
 public sealed class AppCoordinator : ObservableObject, IDisposable
 {
+    private readonly DispatcherTimer _enginePollTimer;
+
     private bool _suppressPersistence;
     private AppThemePreference _themePreference;
     private AppLanguagePreference _languagePreference;
     private bool _isGlobalDisable;
     private bool _isAutostartEnabled;
-    private bool _isHookActive;
+    private bool _isEngineConnected;
+    private bool _isEngineHookActive;
+    private bool _isTesterPauseActive;
+    private bool _isCapturePauseActive;
+    private bool _disposed;
 
     public AppCoordinator()
     {
@@ -184,17 +193,24 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         Startup = new StartupService();
         Localization = new LocalizationService();
         Theme = new ThemeService();
-        HookService = new KeyboardHookService();
+        EngineClient = new EngineIpcClient();
+        UiObserver = new UiKeyboardObserverHook();
 
-        HookService.Engine.GlobalDisableChanged += OnEngineGlobalDisableChanged;
         Localization.LanguageChanged += OnLanguageChanged;
+
+        _enginePollTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _enginePollTimer.Tick += (_, _) => PollEngineStatus();
     }
 
     public ConfigStorageService ConfigStorage { get; }
     public StartupService Startup { get; }
     public LocalizationService Localization { get; }
     public ThemeService Theme { get; }
-    public KeyboardHookService HookService { get; }
+    public EngineIpcClient EngineClient { get; }
+    public UiKeyboardObserverHook UiObserver { get; }
 
     public ObservableCollection<RemapRuleViewModel> Rules { get; } = [];
 
@@ -206,7 +222,7 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
             if (SetProperty(ref _themePreference, value))
             {
                 Theme.Apply(value);
-                PersistConfig();
+                PersistConfigAndNotifyEngine();
             }
         }
     }
@@ -219,7 +235,7 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
             if (SetProperty(ref _languagePreference, value))
             {
                 Localization.Apply(value);
-                PersistConfig();
+                PersistConfigAndNotifyEngine();
             }
         }
     }
@@ -231,8 +247,8 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         {
             if (SetProperty(ref _isGlobalDisable, value))
             {
-                HookService.Engine.SetGlobalDisable(value);
-                PersistConfig();
+                PersistConfigAndNotifyEngine();
+                _ = Task.Run(() => EngineClient.SetPersistentPause(value));
             }
         }
     }
@@ -243,11 +259,19 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         private set => SetProperty(ref _isAutostartEnabled, value);
     }
 
-    public bool IsHookActive
+    public bool IsEngineConnected
     {
-        get => _isHookActive;
-        private set => SetProperty(ref _isHookActive, value);
+        get => _isEngineConnected;
+        private set => SetProperty(ref _isEngineConnected, value);
     }
+
+    public bool IsEngineHookActive
+    {
+        get => _isEngineHookActive;
+        private set => SetProperty(ref _isEngineHookActive, value);
+    }
+
+    public bool IsTemporaryPauseRequested => _isTesterPauseActive || _isCapturePauseActive;
 
     public int ActiveRuleCount => Rules.Count(r => r.IsEnabled && r.ToModel().IsConfigured);
 
@@ -257,12 +281,79 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         ApplyConfig(config, saveAfter: false);
 
         IsAutostartEnabled = Startup.IsEnabled();
-        IsHookActive = HookService.Install();
+        UiObserver.Install();
+
+        // Ensure BackgroundEngine.exe is running in the background and query live status
+        _ = Task.Run(() =>
+        {
+            EngineClient.EnsureEngineRunningAndConnect();
+            var status = EngineClient.GetStatus();
+            Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
+        });
+
+        _enginePollTimer.Start();
     }
 
     public void AttachMainWindow(Window window)
     {
         Theme.AttachMainWindow(window);
+    }
+
+    public void StartBackgroundEngineManually()
+    {
+        _ = Task.Run(() =>
+        {
+            EngineClient.EnsureEngineRunningAndConnect();
+            SyncTemporaryPauseToEngine();
+            var status = EngineClient.GetStatus();
+            Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
+        });
+    }
+
+    public void SetTesterTemporaryPause(bool paused)
+    {
+        if (_isTesterPauseActive == paused)
+        {
+            return;
+        }
+
+        _isTesterPauseActive = paused;
+        OnPropertyChanged(nameof(IsTemporaryPauseRequested));
+        _ = Task.Run(SyncTemporaryPauseToEngine);
+    }
+
+    public void SetCaptureTemporaryPause(bool paused)
+    {
+        if (_isCapturePauseActive == paused)
+        {
+            return;
+        }
+
+        _isCapturePauseActive = paused;
+        OnPropertyChanged(nameof(IsTemporaryPauseRequested));
+        _ = Task.Run(SyncTemporaryPauseToEngine);
+    }
+
+    public RemapRule? FindActiveRuleForKey(KeyCode key)
+    {
+        if (IsGlobalDisable || IsTemporaryPauseRequested)
+        {
+            return null;
+        }
+
+        foreach (var vm in Rules)
+        {
+            if (vm.IsEnabled && vm.SourceKey == key)
+            {
+                var model = vm.ToModel();
+                if (model.IsConfigured)
+                {
+                    return model;
+                }
+            }
+        }
+
+        return null;
     }
 
     public RemapRuleViewModel AddRule()
@@ -359,7 +450,6 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
 
             _isGlobalDisable = config.GlobalDisable;
             OnPropertyChanged(nameof(IsGlobalDisable));
-            HookService.Engine.SetGlobalDisable(config.GlobalDisable);
 
             Rules.Clear();
             foreach (var rule in config.Rules)
@@ -367,7 +457,7 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
                 Rules.Add(new RemapRuleViewModel(rule, Localization, OnRuleMutated));
             }
 
-            SyncRulesToEngine();
+            RecomputeRuleMetadata();
         }
         finally
         {
@@ -376,26 +466,21 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
 
         if (saveAfter)
         {
-            PersistConfig();
+            PersistConfigAndNotifyEngine();
         }
     }
 
     private void OnRuleMutated()
     {
-        SyncRulesToEngine();
-        PersistConfig();
+        RecomputeRuleMetadata();
+        PersistConfigAndNotifyEngine();
     }
 
-    private void SyncRulesToEngine()
+    private void RecomputeRuleMetadata()
     {
         var seenActiveSources = new HashSet<KeyCode>();
-        var models = new List<RemapRule>(Rules.Count);
-
         foreach (var ruleVm in Rules)
         {
-            var model = ruleVm.ToModel();
-            models.Add(model);
-
             if (ruleVm.IsEnabled && ruleVm.SourceKey != KeyCode.None)
             {
                 ruleVm.IsDuplicateSource = !seenActiveSources.Add(ruleVm.SourceKey);
@@ -406,21 +491,60 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
             }
         }
 
-        HookService.Engine.SetRules(models);
         OnPropertyChanged(nameof(ActiveRuleCount));
     }
 
-    private void OnEngineGlobalDisableChanged(bool disabled)
+    private void SyncTemporaryPauseToEngine()
     {
-        Application.Current?.Dispatcher.BeginInvoke(() =>
+        if (_disposed)
         {
-            if (_isGlobalDisable != disabled)
-            {
-                _isGlobalDisable = disabled;
-                OnPropertyChanged(nameof(IsGlobalDisable));
-                PersistConfig();
-            }
+            return;
+        }
+
+        var status = EngineClient.SetTemporaryPause(IsTemporaryPauseRequested);
+        if (status.HasValue)
+        {
+            Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
+        }
+    }
+
+    private void PollEngineStatus()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = Task.Run(() =>
+        {
+            var status = EngineClient.GetStatus();
+            Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
         });
+    }
+
+    private void ApplyEngineStatus(EngineStatusSnapshot? status)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (!status.HasValue)
+        {
+            IsEngineConnected = false;
+            IsEngineHookActive = false;
+            return;
+        }
+
+        IsEngineConnected = true;
+        IsEngineHookActive = status.Value.IsHookActive;
+
+        // Keep SettingsUI synced if user toggled Pause via tray menu or Ctrl+Alt+F12 in BackgroundEngine
+        if (_isGlobalDisable != status.Value.IsGloballyDisabled)
+        {
+            _isGlobalDisable = status.Value.IsGloballyDisabled;
+            OnPropertyChanged(nameof(IsGlobalDisable));
+        }
     }
 
     private void OnLanguageChanged()
@@ -431,7 +555,7 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         }
     }
 
-    private void PersistConfig()
+    private void PersistConfigAndNotifyEngine()
     {
         if (_suppressPersistence)
         {
@@ -441,6 +565,13 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
         try
         {
             ConfigStorage.Save(BuildSnapshot());
+            // FileSystemWatcher in BackgroundEngine automatically detects config.json changes;
+            // also send explicit RELOAD over IPC for immediate synchronization.
+            _ = Task.Run(() =>
+            {
+                var status = EngineClient.RequestReload();
+                Application.Current?.Dispatcher.BeginInvoke(() => ApplyEngineStatus(status));
+            });
         }
         catch
         {
@@ -450,8 +581,15 @@ public sealed class AppCoordinator : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        HookService.Engine.GlobalDisableChanged -= OnEngineGlobalDisableChanged;
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _enginePollTimer.Stop();
         Localization.LanguageChanged -= OnLanguageChanged;
-        HookService.Dispose();
+        UiObserver.Dispose();
+        EngineClient.Dispose();
     }
 }

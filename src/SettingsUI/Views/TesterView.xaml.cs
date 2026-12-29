@@ -11,6 +11,7 @@ public partial class TesterView : UserControl
 {
     private AppCoordinator? _coordinator;
     private ObservedKeyEvent? _lastObservedEvent;
+    private bool _isTabActive = true;
 
     public TesterView()
     {
@@ -22,7 +23,7 @@ public partial class TesterView : UserControl
     {
         if (_coordinator is not null)
         {
-            _coordinator.HookService.Engine.PhysicalKeyObserved -= OnPhysicalKeyObserved;
+            _coordinator.UiObserver.PhysicalKeyObserved -= OnPhysicalKeyObserved;
             _coordinator.Localization.LanguageChanged -= OnLanguageChanged;
         }
 
@@ -30,8 +31,32 @@ public partial class TesterView : UserControl
         VirtualKeyboard.ShowRussianLegends = coordinator.Localization.IsRussian;
         UpdateCounterText();
 
-        coordinator.HookService.Engine.PhysicalKeyObserved += OnPhysicalKeyObserved;
+        coordinator.UiObserver.PhysicalKeyObserved += OnPhysicalKeyObserved;
         coordinator.Localization.LanguageChanged += OnLanguageChanged;
+
+        SyncEngineTemporaryPause();
+    }
+
+    public void SetTabActive(bool active)
+    {
+        _isTabActive = active;
+        SyncEngineTemporaryPause();
+    }
+
+    private void SyncEngineTemporaryPause()
+    {
+        if (_coordinator is null)
+        {
+            return;
+        }
+
+        bool shouldPause = _isTabActive && PauseRemapsToggle.IsChecked == true;
+        _coordinator.SetTesterTemporaryPause(shouldPause);
+    }
+
+    private void OnPauseRemapsToggleClick(object sender, RoutedEventArgs e)
+    {
+        SyncEngineTemporaryPause();
     }
 
     private void OnPhysicalKeyObserved(ObservedKeyEvent keyEvent)
@@ -48,7 +73,8 @@ public partial class TesterView : UserControl
 
             if (keyEvent.IsKeyDown || _lastObservedEvent is null)
             {
-                _lastObservedEvent = keyEvent;
+                var matchingRule = _coordinator.FindActiveRuleForKey(keyEvent.Key);
+                _lastObservedEvent = keyEvent with { AppliedRule = matchingRule };
                 RenderLastKeyInfo();
             }
         });
